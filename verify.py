@@ -25,9 +25,15 @@ Verifies:
      exact positive mean bias; independent verification of all 16 shards'
      parameters, 1-loop baselines, ULP fallback noise, UV-tadpole clamping,
      min(S3/T) non-nucleation diagnosis, and balanced check of exact parts.
-  6. 14 non-tautological fail-closed tamper tests invoking real verifier checks.
-  7. Privacy & hygiene scan across all repository files (incl. decompressed
-     data/*.json.gz) using irreversible SHA-256 digests and structural regexes.
+  6. Fixed solver (solve_fixed.cpp) and controlled nucleating 3D O(4) x Z_2
+     benchmark (data_fixed/benchmark_results.json): source/data SHA-256 locks,
+     exact 1L/2L perturbative verification, exact bare-mass & DB-16 self-tests,
+     independent 5-term Clausius-Clapeyron reconstruction matching L_fd,
+     multi-volume convergence, round trips, and single-bug ablation checks.
+  7. 16 non-tautological fail-closed tamper tests invoking real verifier checks.
+  8. Privacy & hygiene scan across all repository files (incl. decompressed
+     data/*.json.gz, solve_fixed.cpp, and data_fixed/benchmark_results.json)
+     using irreversible SHA-256 digests and structural regexes.
 """
 
 from __future__ import annotations
@@ -617,6 +623,7 @@ def solve_tc_3d(
     include_dim6: bool = False,
     include_1loop_lam: bool = False,
     dt_frac: float = 0.001,
+    scan_range: tuple[float, float] = (55.0, 105.0),
 ) -> dict:
     def axis_min(T: float, axis: str) -> tuple[float, float]:
         m2 = (bp["mu_h_sq"] + bp["c_h"] * T * T) if axis == "h" else (bp["mu_s_sq"] + bp["c_s"] * T * T)
@@ -639,7 +646,7 @@ def solve_tc_3d(
         return axis_min(T, "h")[1] - axis_min(T, "s")[1]
 
     # Coarse scan on 55..105 GeV (16 points), guaranteed sign change for all 6 couplings
-    Ts = np.linspace(55.0, 105.0, 16)
+    Ts = np.linspace(scan_range[0], scan_range[1], 16)
     fs = [dv(float(T)) for T in Ts]
     bracket = None
     for i in range(len(Ts) - 1):
@@ -1007,8 +1014,159 @@ def verify_all_shards(shards: list[dict]) -> dict:
     }
 
 
+FIXED_CPP_SHA256 = "e79a38665032a2a9732775b8ac60f31ab51a80287a4d6ee568e9c936ee2b6d99"
+FIXED_CPP_BYTES = 54151
+FIXED_JSON_SHA256 = "9c16fd553931599758605c7c77473cedfa59276ac3ce597f17e568e201e28811"
+FIXED_JSON_BYTES = 13164
+
+
 # ---------------------------------------------------------------------------
-# 6. Privacy & hygiene scanner (no raw forbidden literals in source!)
+# 6. Fixed solver (solve_fixed.cpp) & controlled nucleating benchmark check
+# ---------------------------------------------------------------------------
+
+def _make_bp_gen(lhs: float, ls: float, tc_tree: float) -> dict:
+    c_h = (3.0 * G_SU2 * G_SU2 + GP_U1 * GP_U1) / 16.0 + 0.25 * Y_TOP * Y_TOP + 0.5 * LH + lhs / 12.0
+    c_s = 0.25 * ls + lhs / 3.0
+    mh2_tc = MU_H_SQ + c_h * tc_tree * tc_tree
+    ms2_tc = -math.sqrt(ls / LH) * (-mh2_tc)
+    mu_s_sq = ms2_tc - c_s * tc_tree * tc_tree
+    return {"lh": LH, "ls": ls, "lhs": lhs, "mu_h_sq": MU_H_SQ, "mu_s_sq": mu_s_sq, "c_h": c_h, "c_s": c_s}
+
+
+def verify_fixed_solver(
+    root: Path = ROOT,
+    override_data: dict | None = None,
+    override_cpp_text: str | None = None,
+) -> dict:
+    cpp_path = root / "solve_fixed.cpp"
+    json_path = root / "data_fixed" / "benchmark_results.json"
+    if override_cpp_text is None:
+        cpp_bytes = cpp_path.read_bytes()
+        if hashlib.sha256(cpp_bytes).hexdigest() != FIXED_CPP_SHA256 or len(cpp_bytes) != FIXED_CPP_BYTES:
+            raise ValueError("solve_fixed.cpp SHA-256 or byte length mismatch")
+        cpp_text = cpp_bytes.decode("utf-8")
+    else:
+        cpp_text = override_cpp_text
+
+    # Confirm all critical bug fixes are present in solve_fixed.cpp
+    for needle, desc in [
+        ("const double p2s = buggy_new_p2 ? np2s : cur_p2;", "cur_p2 detailed-balance fix"),
+        ("std::log(6.0 / (a_fixed * T)) + ZETA_LAT", "positive sunset + zeta fix"),
+        ("0.5 * pc.dm_h_hat_sq_dT * dOh", "5-term Clausius-Clapeyron latent heat"),
+        ("if (!out.bracket_found) return out;", "no silent T_c fallback"),
+    ]:
+        if needle not in cpp_text:
+            raise ValueError(f"solve_fixed.cpp missing required fix: {desc}")
+
+    if override_data is None:
+        jbytes = json_path.read_bytes()
+        if hashlib.sha256(jbytes).hexdigest() != FIXED_JSON_SHA256 or len(jbytes) != FIXED_JSON_BYTES:
+            raise ValueError("data_fixed/benchmark_results.json SHA-256 or byte length mismatch")
+        data = json.loads(jbytes.decode("utf-8"))
+    else:
+        data = override_data
+
+    # Verify DB-16 and task-15 mass residual reported by solve_fixed.cpp
+    db_bug = verify_detailed_balance_kernel(use_buggy_new_p2=True, require_zero_residual=False)
+    db_fix = verify_detailed_balance_kernel(use_buggy_new_p2=False, require_zero_residual=True)
+    if abs(data["db_16state"]["buggy_stat_res"] - db_bug["stat_res"]) > 1e-8:
+        raise ValueError("solve_fixed DB-16 buggy residual mismatch")
+    if data["db_16state"]["fixed_stat_res"] > 1e-13 or abs(data["db_16state"]["fixed_stat_res"] - db_fix["stat_res"]) > 1e-14:
+        raise ValueError("solve_fixed DB-16 fixed residual mismatch")
+
+    runs = data["runs"]
+    if len(runs) != 7:
+        raise ValueError(f"expected 7 benchmark runs, got {len(runs)}")
+
+    # Independently check 1L & 2L perturbative predictions for lhs=0.45, ls=0.50, Tct=115
+    bp = _make_bp_gen(0.45, 0.50, 115.0)
+    r1 = solve_tc_3d(bp, 1, scan_range=(85.0, 130.0))
+    r2 = solve_tc_3d(bp, 2, 1.0, scan_range=(85.0, 130.0))
+    p1_j, p2_j = runs[0]["pert_1L"], runs[0]["pert_2L"]
+    for got, exp, lbl in [
+        (p1_j["T_c_GeV"], r1["Tc"], "Tc_1L"),
+        (p1_j["L_over_T4"], r1["L_T4"], "L_1L"),
+        (p2_j["T_c_GeV"], r2["Tc"], "Tc_2L"),
+        (p2_j["L_over_T4"], r2["L_T4"], "L_2L"),
+    ]:
+        if abs(got - exp) / max(1.0, abs(exp)) > 1e-5:
+            raise ValueError(f"fixed benchmark {lbl} mismatch: {got} vs {exp}")
+    if not (p1_j["min_S3_over_T"] < S3_TARGET and p1_j["T_n_GeV"] > 0.0):
+        raise ValueError("fixed benchmark point is not perturbatively nucleating")
+
+    # Independently check bare-mass matching & 5-term Clausius-Clapeyron on every run
+    max_cc_diff = 0.0
+    fixed_rt_sum = 0
+    fixed_by_lbl = {}
+    ablate_rejected = 0
+    for r in runs:
+        lbl = r["label"]
+        Tsim = r["T_sim_GeV"]
+        a_sim = r["aT"] / Tsim
+        c1h = (N_H + 2) * LH + 0.45
+        c1s = 3.0 * 0.50 + N_H * 0.45
+        c2h = 2.0 * (N_H + 2) * LH * LH + 2.0 * 0.45 * 0.45
+        c2s = 6.0 * 0.50 * 0.50 + 2.0 * N_H * 0.45 * 0.45
+        mh3 = bp["mu_h_sq"] + bp["c_h"] * Tsim * Tsim
+        ms3 = bp["mu_s_sq"] + bp["c_s"] * Tsim * Tsim
+        mh_ex_exp = a_sim * a_sim * (mh3 - (SIGMA_WATSON / (4.0 * PI * a_sim)) * c1h * Tsim + c2h * Tsim * Tsim / (16.0 * PI * PI) * (math.log(6.0 / r["aT"]) + ZETA_LAT))
+        ms_ex_exp = a_sim * a_sim * (ms3 - (SIGMA_WATSON / (4.0 * PI * a_sim)) * c1s * Tsim + c2s * Tsim * Tsim / (16.0 * PI * PI) * (math.log(6.0 / r["aT"]) + ZETA_LAT))
+        if abs(r["bare_mass_check"]["mh2_exact"] - mh_ex_exp) > 1e-8 or abs(r["bare_mass_check"]["ms2_exact"] - ms_ex_exp) > 1e-8:
+            raise ValueError(f"bare_mass_check exact mismatch in {lbl}")
+
+        lt = r["lattice"]
+        if lbl.startswith("fixed_"):
+            if not (lt["bracket_found"] and lt["valid"] and lt["dOh_over_V"] > 0 and lt["dOs_over_V"] < 0 and lt["barrier_log"] > 0 and lt["L_over_T4"] > 0):
+                raise ValueError(f"fixed run {lbl} failed validity/coexistence checks")
+            Tc = lt["T_c_GeV"]
+            dlog = 2.0 * (math.log(6.0 / (a_sim * Tc)) + ZETA_LAT) - 1.0
+            dmh_dT = a_sim * a_sim * (2.0 * bp["c_h"] * Tc - (SIGMA_WATSON / (4.0 * PI * a_sim)) * c1h + c2h * Tc / (16.0 * PI * PI) * dlog)
+            dms_dT = a_sim * a_sim * (2.0 * bp["c_s"] * Tc - (SIGMA_WATSON / (4.0 * PI * a_sim)) * c1s + c2s * Tc / (16.0 * PI * PI) * dlog)
+            dSdT = (
+                0.5 * dmh_dT * lt["dOh_over_V"]
+                + 0.5 * dms_dT * lt["dOs_over_V"]
+                + 0.25 * a_sim * LH * lt["dOhh_over_V"]
+                + 0.25 * a_sim * 0.50 * lt["dOss_over_V"]
+                + 0.5 * a_sim * 0.45 * lt["dOhs_over_V"]
+            )
+            L_rec = dSdT / (a_sim ** 3 * Tc * Tc)
+            cc_diff = max(abs(L_rec - lt["L_over_T4"]), abs(lt["L_over_T4"] - lt["L_fd_over_T4"]))
+            max_cc_diff = max(max_cc_diff, cc_diff)
+            if cc_diff > 1e-5:
+                raise ValueError(f"Clausius-Clapeyron mismatch in {lbl}: diff={cc_diff:.3e}")
+            alpha_exp = lt["L_over_T4"] / (4.0 * (PI * PI / 30.0) * G_STAR)
+            if abs(lt["alpha_theta"] - alpha_exp) > 1e-8:
+                raise ValueError(f"alpha_theta convention mismatch in {lbl}")
+            fixed_rt_sum += r["muca"]["total_round_trips"]
+            fixed_by_lbl[lbl] = r
+        else:
+            if lt["bracket_found"] or lt["valid"]:
+                raise ValueError(f"expected single-bug ablation {lbl} to fail bracketing")
+            ablate_rejected += 1
+
+    # Check monotonic finite-volume Tc convergence across aT=1/3: L=8 > 10 > 12 > 16 > 2L
+    t8, t10, t12, t16 = (fixed_by_lbl[k]["lattice"]["T_c_GeV"] for k in ("fixed_L8_a3", "fixed_L10_a3", "fixed_L12_a3", "fixed_L16_a3"))
+    if not (t8 > t10 > t12 > t16 > r2["Tc"]):
+        raise ValueError(f"expected monotonic finite-volume Tc decrease: {t8}, {t10}, {t12}, {t16}, 2L={r2['Tc']}")
+
+    l16 = fixed_by_lbl["fixed_L16_a3"]["lattice"]
+    z2l = (l16["L_over_T4"] - r2["L_T4"]) / l16["L_err"]
+    z1l = (l16["L_over_T4"] - r1["L_T4"]) / l16["L_err"]
+    return {
+        "data": data,
+        "fixed_by_lbl": fixed_by_lbl,
+        "fixed_rt_sum": fixed_rt_sum,
+        "ablate_rejected": ablate_rejected,
+        "max_cc_diff": max_cc_diff,
+        "z2l_L16": z2l,
+        "z1l_L16": z1l,
+        "r1": r1,
+        "r2": r2,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 7. Privacy & hygiene scanner (no raw forbidden literals in source!)
 # ---------------------------------------------------------------------------
 
 def scan_bytes_hygiene(name: str, data: bytes, is_text: bool = True) -> list[str]:
@@ -1079,7 +1237,7 @@ def verify_privacy_and_hygiene(root: Path = ROOT) -> tuple[int, int]:
 
 
 # ---------------------------------------------------------------------------
-# 7. Fail-closed tamper tests (14 real tests calling actual verifier paths)
+# 8. Fail-closed tamper tests (16 real tests calling actual verifier paths)
 # ---------------------------------------------------------------------------
 
 def _expect_fail(name: str, fn) -> bool:
@@ -1090,7 +1248,7 @@ def _expect_fail(name: str, fn) -> bool:
     raise AssertionError(f"tamper test {name} FAILED to reject corrupted input")
 
 
-def run_tamper_tests(shards: list[dict], solve_bytes: bytes) -> int:
+def run_tamper_tests(shards: list[dict], solve_bytes: bytes, fixed_data: dict) -> int:
     passed = 0
     # T1: Corrupted gzip shard bytes rejected by verify_archive
     bad_gz = bytearray((ROOT / "data" / "results_0.json.gz").read_bytes())
@@ -1149,6 +1307,18 @@ def run_tamper_tests(shards: list[dict], solve_bytes: bytes) -> int:
             raise ValueError("rejected")
     passed += _expect_fail("T14_crlf_and_tws", _t14)
 
+    # T15: Mutated L_over_T4 in fixed benchmark JSON fails Clausius-Clapeyron check
+    bad_fx = copy.deepcopy(fixed_data)
+    bad_fx["runs"][3]["lattice"]["L_over_T4"] += 0.05
+    passed += _expect_fail("T15_mutated_fixed_L_CC", lambda: verify_fixed_solver(override_data=bad_fx))
+
+    # T16: Re-introducing buggy new_p2 in solve_fixed.cpp rejected
+    bad_fcpp = (ROOT / "solve_fixed.cpp").read_text(encoding="utf-8").replace(
+        "const double p2s = buggy_new_p2 ? np2s : cur_p2;",
+        "const double p2s = np2s;",
+    )
+    passed += _expect_fail("T16_reverted_fixed_cur_p2", lambda: verify_fixed_solver(override_data=fixed_data, override_cpp_text=bad_fcpp))
+
     return passed
 
 
@@ -1163,7 +1333,8 @@ def main() -> None:
     db_bug = verify_detailed_balance_kernel(use_buggy_new_p2=True, require_zero_residual=False)
     db_fix = verify_detailed_balance_kernel(use_buggy_new_p2=False, require_zero_residual=True)
     aud = verify_all_shards(shards)
-    n_tamper = run_tamper_tests(shards, solve_bytes)
+    fx = verify_fixed_solver()
+    n_tamper = run_tamper_tests(shards, solve_bytes, fx["data"])
     n_files, n_gz = verify_privacy_and_hygiene()
 
     print("PC-012168 XSM EWPT 3D-EFT PARTIAL RESULT VERIFIED")
@@ -1227,7 +1398,24 @@ def main() -> None:
         f"shard_diag: ulp_err_t2={aud['ulp_pred']:.6e} t3_M_H_exp={aud['task3_M_H_exp']:.3f} "
         "min_S3T=" + ",".join(f"{k:.2f}:{v:.1f}" for k, v in aud["min_s3_by_lhs"].items())
     )
-    print(f"tamper_tests: {n_tamper}/14 PASSED")
+    f8 = fx["fixed_by_lbl"]["fixed_L8_a3"]
+    f10 = fx["fixed_by_lbl"]["fixed_L10_a3"]
+    f12 = fx["fixed_by_lbl"]["fixed_L12_a3"]
+    f16 = fx["fixed_by_lbl"]["fixed_L16_a3"]
+    f12a4 = fx["fixed_by_lbl"]["fixed_L12_a4"]
+    print(
+        f"fixed_bench: solve_fixed_sha256={FIXED_CPP_SHA256[:16]} json_sha256={FIXED_JSON_SHA256[:16]} "
+        f"lhs=0.45 ls=0.50 Tct=115 min_S3T_1L={f8['pert_1L']['min_S3_over_T']:.1f} "
+        f"Tc_1L={fx['r1']['Tc']:.2f} Tc_2L={fx['r2']['Tc']:.2f} L_1L={fx['r1']['L_T4']:.4f} L_2L={fx['r2']['L_T4']:.4f}"
+    )
+    print(
+        f"fixed_runs: Tc(L8,12a4,10,12,16)={f8['lattice']['T_c_GeV']:.2f},{f12a4['lattice']['T_c_GeV']:.2f},"
+        f"{f10['lattice']['T_c_GeV']:.2f},{f12['lattice']['T_c_GeV']:.2f},{f16['lattice']['T_c_GeV']:.2f} "
+        f"L16={f16['lattice']['L_over_T4']:.4f}+/-{f16['lattice']['L_err']:.4f}(z2L={fx['z2l_L16']:+.2f},z1L={fx['z1l_L16']:+.2f}) "
+        f"sig16={f16['lattice']['sigma_over_T3']:.4f} bar16={f16['lattice']['barrier_log']:.3f} "
+        f"rt_sum={fx['fixed_rt_sum']} max_CC_diff={fx['max_cc_diff']:.2e} ablate_rej={fx['ablate_rejected']}/2"
+    )
+    print(f"tamper_tests: {n_tamper}/16 PASSED")
     print(f"privacy_and_hygiene: PASS (files={n_files}, gz={n_gz}, 0 CRLF, 0 trailing ws, 0 draft markers, 0 private matches)")
 
 

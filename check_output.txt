@@ -11,5 +11,7 @@ thm3_sens: alpha_code/alpha_theta=4/3 dln_eta/dln_sig=3/2 Gamma_10pct_sig=[1.739
 thm4_db_defect: buggy_stat_res=6.5922e-03 bias_s2=-10.06% bias_p2=+3.58% | fixed_stat_res=2.78e-17
 shard_audit: max_param_err=4.50e-10 max_pert_err=6.32e-09 rt_zero=16/16 tc_fallback=11/16 bar_zero=5/16 inv_dOs=5/16 pert_Tn_zero=16/16 lat_Tn_pos=2/16 acc=[0.651,0.835]
 shard_diag: ulp_err_t2=5.503840e-14 t3_M_H_exp=1.636 min_S3T=0.65:740.5,0.90:1469.9,1.20:3126.9,1.60:8628.0
-tamper_tests: 14/14 PASSED
-privacy_and_hygiene: PASS (files=25, gz=16, 0 CRLF, 0 trailing ws, 0 draft markers, 0 private matches)
+fixed_bench: solve_fixed_sha256=e79a38665032a2a9 json_sha256=9c16fd5539315997 lhs=0.45 ls=0.50 Tct=115 min_S3T_1L=112.5 Tc_1L=110.35 Tc_2L=112.02 L_1L=0.6483 L_2L=0.5516
+fixed_runs: Tc(L8,12a4,10,12,16)=129.19,125.68,122.79,119.06,115.36 L16=0.5455+/-0.0159(z2L=-0.39,z1L=-6.47) sig16=0.0759 bar16=4.423 rt_sum=39 max_CC_diff=2.57e-07 ablate_rej=2/2
+tamper_tests: 16/16 PASSED
+privacy_and_hygiene: PASS (files=27, gz=16, 0 CRLF, 0 trailing ws, 0 draft markers, 0 private matches)

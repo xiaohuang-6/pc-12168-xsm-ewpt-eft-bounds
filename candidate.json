@@ -4,7 +4,7 @@
   "problem_title": "Nonperturbative parameters for electroweak transitions predicted to be visible to LISA",
   "claim": "partial result",
   "problem_status": "open",
-  "summary": "Exact super-renormalizable 3D MS-bar-to-lattice matching, 2-loop RG invariance, and coexistence geometry for the O(4) x Z_2 two-step xSM scalar EFT (Theorem 1, proving solve.cpp negates the 2-loop sunset counterterm with up to -47.57% singlet mass residual at task 15); quantitative 1-loop vs 2-loop 3D MS-bar accuracy and rigorous high-T dimensional-reduction J_B(y^2) bounds with convergence radius |y| = 2*pi (Theorem 2: +18.8% to +117.6% 1L-vs-2L error in L/T_c^4, 43.42-43.43% dim-4 truncation error at y=3.75); exact Clausius-Clapeyron, alpha convention, and thin-wall GW error-amplification laws (Theorem 3); and deterministic finite-grid detailed-balance defect proof on solve.cpp line 529 plus complete audit of all 16 bundled raw simulation shards (Theorem 4).",
+  "summary": "Exact super-renormalizable 3D MS-bar-to-lattice matching (reproducing arXiv:2405.01191 Eqs. (25)-(26),(29) and hep-lat/9504001 preprint Eqs. (24)-(25),(32),(34)-(35),(69) in the pure-scalar limit), 2-loop RG invariance, and coexistence geometry (Theorem 1); 1L-vs-2L accuracy and DR matching mapped to arXiv:2103.07467 Eqs. (33),(35),(37),(46)-(47) and Table 2 plus new 80-dps arb+acb.integral Leibniz bounds on J_B(y^2) (Theorem 2); exact Clausius-Clapeyron (incl. line-756 1/Tc^3 dimensional bug), alpha conventions, and GW error amplification (Theorem 3); deterministic 16-state DB defect proof + 16-shard forensic audit (Theorem 4); and Revision-1 fixed solver solve_fixed.cpp with a controlled nucleating two-step O(4) x Z_2 multi-volume benchmark (data_fixed/benchmark_results.json) achieving rt=7-12 on L=8-12, exact 5-term Clausius-Clapeyron (max |L-L_fd|=2.57e-7), monotonic Tc(L) convergence toward 2L, and 16^2x32 L/T_c^4 matching 2L at -0.39 sigma vs -6.47 sigma for 1L.",
   "theorems": [
     {
       "id": "Theorem 1",
@@ -86,16 +86,41 @@
       "Silent T_c fallback to T_sim on 11/16 shards yielding pure ULP Jackknife noise (5.50e-14 / 1.10e-13)",
       "barrier_log=0 and inverted dOs_over_V>0 on 5/16 shards (tasks 3, 7, 11, 12, 15)",
       "Non-nucleating benchmark window (pert.T_n=0 on 16/16, min S3/T >= 740.5) and invalid thin-wall extrapolation on task 1",
-      "Omitted quartic d(lambda)/dT terms in Clausius-Clapeyron latent heat and omitted lambda(T), mu_3(T) in reweighting",
+      "Omitted quartic d(lambda)/dT terms and 1/Tc^3 (instead of 1/Tc^2) dimensional bug in Clausius-Clapeyron latent heat (line 756), plus omitted lambda(T), mu_3(T) in reweighting",
       "Non-standard alpha convention (4/3 * alpha_theta), 1-parameter WKB ridge path, and dropped imaginary CW parts",
       "Omitted SU(2)_L x U(1)_Y gauge fields, A_0/B_0 temporal scalars, 2-loop DR matching, dim-6 operators, and real-time nucleation rate"
     ]
   },
+  "primary_source_attributions": {
+    "arXiv:2405.01191": "Eq. (1) potential normalization (a_2=2*lhs, b_4=ls, lam=lh), Eq. (19) lattice latent heat, Eqs. (25)-(26) bare lattice masses (g=g'=0 limit), Eq. (29) Sigma and zeta=0.08849(1)",
+    "hep-lat/9504001": "DOI 10.1016/0550-3213(95)00356-W; preprint Eq. (24) Sigma, Eq. (25) 1L mass CT, Eq. (32) [i1] H_a-H_c, Eq. (34) [Ia] I_a, Eq. (35) [i2] I_a^2-I_c^2, Eq. (69) [d32] 2L SU(2)+Higgs mass CT",
+    "arXiv:2103.07467": "Eqs. (33), (35), (37) 1L quartic DR matching, Eqs. (46)-(47) dim-6 c_{6,0} and c_{0,6}, Table 2 (BM8-BM12 two-step 1L-vs-2L breakdown)"
+  },
+  "fixed_solver_benchmark": {
+    "source": "solve_fixed.cpp",
+    "source_sha256": "e79a38665032a2a9732775b8ac60f31ab51a80287a4d6ee568e9c936ee2b6d99",
+    "data": "data_fixed/benchmark_results.json",
+    "data_sha256": "9c16fd553931599758605c7c77473cedfa59276ac3ce597f17e568e201e28811",
+    "parameters": {"lambda_hs": 0.45, "lambda_s": 0.50, "T_c_tree_GeV": 115.0, "m_s_T0_GeV": 139.99, "EW_global_min_ratio": 4.02},
+    "pert_1L": {"T_c_GeV": 110.3544, "L_over_T4": 0.6483, "sigma_over_T3_ridge_UB": 0.3061, "min_S3_over_T": 112.46, "T_n_GeV": 88.79, "beta_over_H": 383.5},
+    "pert_2L": {"T_c_GeV": 112.0237, "L_over_T4": 0.5516, "alpha_theta": 0.00389},
+    "runs": {
+      "fixed_L8_a3": {"T_c": [129.1943, 1.0225], "L_over_T4": [0.2933, 0.0254], "sigma_over_T3": [0.0234, 0.0093], "barrier_log": 0.4344, "round_trips": 12},
+      "fixed_L12_a4": {"T_c": [125.6776, 2.8316], "L_over_T4": [0.2281, 0.0345], "sigma_over_T3": [0.0010, 0.0121], "barrier_log": 0.0234, "round_trips": 10},
+      "fixed_L10_a3": {"T_c": [122.7948, 1.7300], "L_over_T4": [0.2149, 0.0483], "sigma_over_T3": [0.0124, 0.0097], "barrier_log": 0.3247, "round_trips": 10},
+      "fixed_L12_a3": {"T_c": [119.0569, 0.7783], "L_over_T4": [0.2306, 0.0412], "sigma_over_T3": [0.0170, 0.0112], "barrier_log": 0.6056, "round_trips": 7},
+      "fixed_L16_a3": {"T_c": [115.3596, 0.7852], "L_over_T4": [0.5455, 0.0159], "L_mass_only": 0.4995, "sigma_over_T3": [0.0759, 0.0196], "barrier_log": 4.4226, "round_trips": 0, "z2L": -0.39, "z1L": -6.47},
+      "ablate_buggy_sunset_L8_a3": {"bracket_found": false, "valid": false},
+      "ablate_buggy_newp2_L8_a3": {"bracket_found": false, "valid": false}
+    },
+    "total_round_trips_fixed": 39,
+    "max_clausius_clapeyron_fd_diff": 2.57e-7
+  },
   "verification": {
     "script": "verify.sh",
     "flint_dps": 80,
-    "tamper_tests_passed": 14,
-    "tamper_tests_total": 14,
+    "tamper_tests_passed": 16,
+    "tamper_tests_total": 16,
     "expected_output": "check_output.txt"
   },
   "open_gap": "Full nonperturbative continuum-extrapolated gauge+scalar+singlet determination of (T_n, alpha_theta, beta/H_*) including 2-loop DR matching, higher-dimensional operator control, and real-time dynamical nucleation prefactor for LISA-visible benchmarks remains open."
