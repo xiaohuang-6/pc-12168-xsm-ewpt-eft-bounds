@@ -1,0 +1,102 @@
+{
+  "problem_id": "PC-012168",
+  "short_id": "PC-12168",
+  "problem_title": "Nonperturbative parameters for electroweak transitions predicted to be visible to LISA",
+  "claim": "partial result",
+  "problem_status": "open",
+  "summary": "Exact super-renormalizable 3D MS-bar-to-lattice matching, 2-loop RG invariance, and coexistence geometry for the O(4) x Z_2 two-step xSM scalar EFT (Theorem 1, proving solve.cpp negates the 2-loop sunset counterterm with up to -47.57% singlet mass residual at task 15); quantitative 1-loop vs 2-loop 3D MS-bar accuracy and rigorous high-T dimensional-reduction J_B(y^2) bounds with convergence radius |y| = 2*pi (Theorem 2: +18.8% to +117.6% 1L-vs-2L error in L/T_c^4, 43.42-43.43% dim-4 truncation error at y=3.75); exact Clausius-Clapeyron, alpha convention, and thin-wall GW error-amplification laws (Theorem 3); and deterministic finite-grid detailed-balance defect proof on solve.cpp line 529 plus complete audit of all 16 bundled raw simulation shards (Theorem 4).",
+  "theorems": [
+    {
+      "id": "Theorem 1",
+      "name": "Exact super-renormalizable 3D MS-bar-to-lattice matching, 2-loop RG invariance, and coexistence geometry",
+      "power_counting": "omega = 3 - E/2 - V",
+      "c2_h": "12*lh^2 + 2*lhs^2",
+      "c2_s": "6*ls^2 + 8*lhs^2",
+      "lhs_threshold_interval": [0.254041, 0.254042],
+      "lhs_star_interval": [3.896565, 3.896566],
+      "lhs_mh0_interval": [5.619778, 5.619779],
+      "sunset_sign_error_task0_dmh_T2": [-0.038837, -0.038836],
+      "sunset_sign_error_task0_dms_T2": [-0.181377, -0.181376],
+      "sunset_sign_error_task15_dmh_T2": [-0.244430, -0.244429],
+      "sunset_sign_error_task15_dms_T2": [-1.009897, -1.009896],
+      "sunset_sign_error_task15_pct": {"h": [-18.83, -18.82], "s": [-47.57, -47.56]}
+    },
+    {
+      "id": "Theorem 2",
+      "name": "Perturbative 1L-vs-2L accuracy and rigorous high-T dimensional-reduction bounds at sizable portal coupling",
+      "dr_1loop_quartic_matching": {
+        "c_lh": "12*lh^2 + lhs^2",
+        "c_ls": "9*ls^2 + 4*lhs^2",
+        "c_lhs": "lhs*(6*lh + 3*ls + 4*lhs)"
+      },
+      "jb_convergence_radius": "2*pi",
+      "jb_dim6_c3": "zeta(3)/(384*pi^2)",
+      "jb_dim8_c4": "-zeta(5)/(4096*pi^4)",
+      "jb_y375_r4_pct": [43.42, 43.43],
+      "jb_y375_r6_pct": [-4.76, -4.75],
+      "jb_y400_r4_pct": [61.31, 61.32],
+      "jb_y400_r6_pct": [-7.59, -7.58],
+      "pert_1L_vs_2L": {
+        "0.65": {"dTc_pct": -2.76, "dL_pct": 18.84, "mu3_band_pct": 0.75, "dim6_shift_pct": -0.19, "ms_H_over_T": 1.459},
+        "0.90": {"dTc_pct": -4.64, "dL_pct": 32.04, "mu3_band_pct": 1.00, "dim6_shift_pct": -0.45, "ms_H_over_T": 1.968},
+        "1.20": {"dTc_pct": -8.10, "dL_pct": 58.18, "mu3_band_pct": 1.27, "dim6_shift_pct": -1.21, "ms_H_over_T": 2.627},
+        "1.60": {"dTc_pct": -14.57, "dL_pct": 117.57, "mu3_band_pct": 1.39, "dim6_shift_pct": -4.04, "ms_H_over_T": 3.751}
+      }
+    },
+    {
+      "id": "Theorem 3",
+      "name": "Clausius-Clapeyron latent heat, alpha conventions, and thin-wall GW error amplification",
+      "alpha_code_over_alpha_theta": "4/3",
+      "dln_eta_dln_sigma": "3/2",
+      "gamma_ratio_10pct_sigma_S140": [1.739e18, 1.740e18],
+      "gw_1L_over_2L_lhs160_alpha2": [4.73, 4.74],
+      "gw_1L_over_2L_lhs160_kappa_det": [20.15, 20.16]
+    },
+    {
+      "id": "Theorem 4",
+      "name": "Exact detailed-balance violation on solve.cpp line 529 and 16-shard forensic audit",
+      "buggy_kernel_stat_res": 6.5922e-3,
+      "buggy_kernel_bias_s2_pct": -10.06,
+      "buggy_kernel_bias_p2_pct": 3.58,
+      "fixed_kernel_stat_res": 2.78e-17
+    }
+  ],
+  "bundled_simulation_audit": {
+    "solve_cpp_sha256": "559215690946e4a3",
+    "num_shards": 16,
+    "total_raw_bytes": 26697,
+    "total_gz_bytes": 11564,
+    "max_param_err": 4.50e-10,
+    "max_pert_err": 6.32e-09,
+    "rt_zero_shards": 16,
+    "tc_fallback_shards": 11,
+    "barrier_zero_shards": 5,
+    "inverted_dOs_shards": 5,
+    "pert_Tn_zero_shards": 16,
+    "lat_Tn_positive_shards": 2,
+    "acceptance_range": [0.651, 0.835],
+    "task2_ulp_T_c_err": 5.503840e-14,
+    "task3_expected_M_H": 1.636,
+    "min_S3_over_T": {"0.65": 740.5, "0.90": 1469.9, "1.20": 3126.9, "1.60": 8628.0},
+    "bugs_identified": [
+      "Negated 2-loop sunset MS-bar-to-lattice mass counterterm and omitted zeta=0.08849(1) (lines 157-160)",
+      "Detailed-balance violation: rejected Higgs trial norm new_p2 used in singlet Metropolis step (line 529)",
+      "Insufficient Wang-Landau preconditioning and discarded production step sizes causing 0 round trips on 16/16 shards",
+      "UV-tadpole blowup in order parameter M normalized by tree-level phi0_hat_sq = O(a) exceeding [-1.6, 1.6] at task 3",
+      "Silent T_c fallback to T_sim on 11/16 shards yielding pure ULP Jackknife noise (5.50e-14 / 1.10e-13)",
+      "barrier_log=0 and inverted dOs_over_V>0 on 5/16 shards (tasks 3, 7, 11, 12, 15)",
+      "Non-nucleating benchmark window (pert.T_n=0 on 16/16, min S3/T >= 740.5) and invalid thin-wall extrapolation on task 1",
+      "Omitted quartic d(lambda)/dT terms in Clausius-Clapeyron latent heat and omitted lambda(T), mu_3(T) in reweighting",
+      "Non-standard alpha convention (4/3 * alpha_theta), 1-parameter WKB ridge path, and dropped imaginary CW parts",
+      "Omitted SU(2)_L x U(1)_Y gauge fields, A_0/B_0 temporal scalars, 2-loop DR matching, dim-6 operators, and real-time nucleation rate"
+    ]
+  },
+  "verification": {
+    "script": "verify.sh",
+    "flint_dps": 80,
+    "tamper_tests_passed": 14,
+    "tamper_tests_total": 14,
+    "expected_output": "check_output.txt"
+  },
+  "open_gap": "Full nonperturbative continuum-extrapolated gauge+scalar+singlet determination of (T_n, alpha_theta, beta/H_*) including 2-loop DR matching, higher-dimensional operator control, and real-time dynamical nucleation prefactor for LISA-visible benchmarks remains open."
+}

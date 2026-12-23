@@ -1,0 +1,15 @@
+PC-012168 XSM EWPT 3D-EFT PARTIAL RESULT VERIFIED
+flint_dps: 80
+bundle: solve_cpp_sha256=559215690946e4a3 shards=16 raw_bytes=26697 gz_bytes=11564
+thm1_power_count: omega=-E/2 - V + 3 c2_h=(12*lh**2 + 2*lhs**2) c2_s=(8*lhs**2 + 6*ls**2) RG_invariance=PASS
+thm1_coexistence: lhs_thresh=[0.254041,0.254042] lhs_star=[3.896565,3.896566] lhs_mh0=[5.619778,5.619779] max_det_Huv=-0.0895
+thm1_sunset_err: t0_dmh=-0.038837..-0.038836(-6.84%) t0_dms=-0.181377..-0.181376(-17.78%) t15_dmh=-0.244430..-0.244429(-18.83%) t15_dms=-1.009897..-1.009896(-47.57%)
+thm2_dr_match: c_lh=(12*lh**2 + lhs**2) c_ls=(4*lhs**2 + 9*ls**2) c_lhs=(lhs*(6*lh + 4*lhs + 3*ls)) c3=1/(384*pi**2) c4=-1/(4096*pi**4) radius=2*pi
+thm2_jb_bounds: y1.0(r4=0.06..0.07%,r6=-0.01..0.00%) y2.0(r4=1.73..1.74%,r6=-0.06..-0.05%) y3.0(r4=13.42..13.43%,r6=-0.96..-0.95%) y3.75(r4=43.42..43.43%,r6=-4.76..-4.75%) y4.0(r4=61.31..61.32%,r6=-7.59..-7.58%)
+thm2_1L_vs_2L_L: lhs0.65(dTc=-2.8%,dL=+18.8%,mu3=0.75%,d6=-0.19%) lhs0.90(dTc=-4.6%,dL=+32.0%,mu3=1.00%,d6=-0.45%) lhs1.20(dTc=-8.1%,dL=+58.2%,mu3=1.27%,d6=-1.21%) lhs1.60(dTc=-14.6%,dL=+117.6%,mu3=1.39%,d6=-4.04%)
+thm3_sens: alpha_code/alpha_theta=4/3 dln_eta/dln_sig=3/2 Gamma_10pct_sig=[1.739,1.740]e18 GW_1L/2L_lhs160_a2=[4.73,4.74]x det=[20.15,20.16]x
+thm4_db_defect: buggy_stat_res=6.5922e-03 bias_s2=-10.06% bias_p2=+3.58% | fixed_stat_res=2.78e-17
+shard_audit: max_param_err=4.50e-10 max_pert_err=6.32e-09 rt_zero=16/16 tc_fallback=11/16 bar_zero=5/16 inv_dOs=5/16 pert_Tn_zero=16/16 lat_Tn_pos=2/16 acc=[0.651,0.835]
+shard_diag: ulp_err_t2=5.503840e-14 t3_M_H_exp=1.636 min_S3T=0.65:740.5,0.90:1469.9,1.20:3126.9,1.60:8628.0
+tamper_tests: 14/14 PASSED
+privacy_and_hygiene: PASS (files=25, gz=16, 0 CRLF, 0 trailing ws, 0 draft markers, 0 private matches)
